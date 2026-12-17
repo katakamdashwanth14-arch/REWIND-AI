@@ -1,0 +1,15 @@
+flowchart LR
+    A["Checkout replay"] -->|retain outcome| H[("Hindsight · rewind-lab")]
+    B["Billing replay"] -->|baseline trace| I["Investigator"]
+    B -->|scenario symptoms| H
+    B --> S["Capacity simulator"]
+    H -->|recalled evidence| R["Reviewer"]
+    I -->|hypothesis| R
+    S -->|three totals| R
+    R --> P["Planner"]
+    P -->|advisory text| D["Incident report"]
+    S -->|calculated decision| D
+    classDef memory fill:#123d39,color:#b9ffec,stroke:#55d4b3
+    classDef model fill:#28254c,color:#ebe6ff,stroke:#a398e5
+    class H memory
+    class I,R,P model

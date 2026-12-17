@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REWIND AI · Incident lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1017;color:#edf3fa;font:15px/1.5 "Segoe UI",sans-serif;--mint:#66ebca;--muted:#a3b1c4;color-scheme:dark}
+main,header{max-width:1180px;margin:auto;padding:0 4%}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{height:78px;border-bottom:1px solid #263240}b{letter-spacing:2px}em{color:var(--mint);font-style:normal}small,label,.tag{font:12px Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:6px 0}h2{font-size:18px;margin:0 0 14px}p{color:var(--muted);margin:6px 0 16px}
+section{background:#111b26;border:1px solid #273547;border-radius:14px;padding:22px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:16px}
+select,button{background:#1a2939;border:1px solid #39495b;border-radius:7px;padding:10px 14px;color:inherit;font:inherit;cursor:pointer}
+button:first-of-type{background:var(--mint);color:#091c20;font-weight:600}button:hover{filter:brightness(1.18)}
+input{width:100%;accent-color:var(--mint);margin:16px 0 24px}
+strong{display:block;font-size:27px;font-weight:600;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;margin:14px 0}#notes{white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0 0}
+@media(max-width:800px){.grid{display:block}section{padding:15px}strong{font-size:21px}}
+body{background:radial-gradient(ellipse at 75% 0,#152a37,transparent 48%),#090f16}
+header b{font-size:18px}#status{color:var(--mint)}section{background:#101a25ed;box-shadow:0 10px 30px #0002}
+#plot{cursor:crosshair;margin:0}#seek{margin:8px 0;cursor:pointer}#play,#events button,#report{font-size:13px;padding:7px 11px}
+#events{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
+#events button{background:#182a38;color:#c7d7e8;border-color:#304456;font-weight:400}
+#events button:hover{border-color:var(--mint)}#totals{padding-top:14px;border-top:1px solid #304456}
+#totals span{display:block;font:13px Consolas,monospace;margin:2px 0}
+#summary{border-left:3px solid var(--mint);padding-left:12px;margin:20px 0 0;color:#dbe7ed}
+#stamp{font:14px Consolas,monospace;color:var(--mint)}#sample{font-size:13px;color:#adbdcc}
+button:disabled{opacity:.5;cursor:wait}#notes{font-size:14px}
+@media(max-width:500px){#totals{gap:6px;font-size:12px}#totals strong{font-size:18px}#totals span{font-size:11px}}
+#lab{border-top:2px solid var(--mint)}#lab h2{margin:6px 0}
+#lab .grid{grid-template-columns:1fr 1fr;gap:26px}
+#fits button{width:100%;display:flex;justify-content:space-between;background:#172634;color:#dbe7ed;font-size:13px;margin:5px 0;border:1px solid transparent;font-weight:400}
+#fits button[aria-pressed=true]{border-color:var(--mint)}
+#fits button:hover{background:#22394a}#lab p{margin:7px 0 14px}#lab small{color:var(--mint)}
+#network{background:radial-gradient(#283748 1px,transparent 1px) 0 0/18px 18px,#0c141e;border-radius:10px}
+#network g[role]{cursor:pointer;outline:none}
+#network g[role]:hover rect,#network g[role]:focus rect{stroke:white;stroke-width:2}
+#detail{min-height:56px;margin:8px 0 0}
+#mapPane{overflow-x:auto}#network{min-width:670px}
+#space{touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 70%,#1c3043,transparent 70%)}
+#space:active{cursor:grabbing}
+[hidden]{display:none!important}
+#monitor{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding-top:16px;font:13px Consolas,monospace;color:#b9cddd}
+#monitor a{color:var(--mint)}#monitor a:first-of-type{margin-left:auto}
+#archive button,#toggle,#archive select{padding:7px 12px;font-size:13px}
+#archived{white-space:pre-wrap;overflow-wrap:anywhere}
+#archive select{max-width:100%}
+#camera input{width:130px;margin:0;vertical-align:middle}
+#logs{margin:18px 0 0;border-left:3px solid var(--mint)}
+#logs summary{cursor:pointer;font-weight:600}
+#logs input{max-width:100%;width:auto;margin:8px 0}
+#logs button,#logs select{padding:7px 11px;font-size:14px}
+#logRows{max-height:310px;overflow:auto}
+#logRows table{width:100%;border-collapse:collapse;text-align:right;font:13px Consolas,monospace}
+#logRows th,#logRows td{padding:10px;white-space:nowrap;border-bottom:1px solid #2b3948}
+#logRows th{position:sticky;top:0;background:#182635}
+#logRows :is(td,th):first-child{text-align:left}
+#logRows .alarm{color:#ffaf91;background:#462c272d}
+#logNotice{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+</style>
+<header><b><em>◀◀</em> REWIND <em>AI</em></b><small id="status">Connecting…</small></header>
+<main>
+<div id="monitor"><span id="health">Checking replay API…</span><a href="#archive">Review history</a><a href="http://127.0.0.1:8767/">Local setup ↗</a></div>
+<section id="autoPanel" style="margin-top:16px">
+<div class="row"><div><small>Automated walkthrough</small><h2 style="margin:4px 0">Checkout → Billing</h2></div>
+<button id="autoRun">Run full demo</button></div>
+<p id="autoProgress" role="status" style="margin:8px 0 0;white-space:pre-wrap">Save a synthetic Checkout leak, check Billing recall and review both fixes. Only the synthetic case is sent to local memory.</p>
+</section>
+<details id="logs">
+<summary>Investigate a log file · Local analysis</summary>
+<p>Choose JSON Lines, Apache or Nginx common/combined access logs, or timestamped application logs. Up to 5 MiB and 50,000 lines. Files stay in this tab and do not change the simulation below.</p>
+<div class="row"><input id="logFile" type="file" aria-label="Select log file" accept=".log,.txt,.jsonl,.ndjson"><button id="example">Try sample incident</button></div>
+<details><summary>Supported fields and detection rules</summary>
+<p>Use one event per line. JSON accepts timestamp, time or @timestamp with a timezone, plus service, status (HTTP code), level or severity, and optional duration_ms or latency_ms. Text lines need an ISO timestamp with timezone followed by a level such as INFO or ERROR. Duplicate lines count separately.</p>
+<p>A minute is flagged for at least 3 failures at a rate of 20% or more, or a 95th percentile duration of at least 1,000 ms across at least 5 timings. Failures include HTTP 5xx and error, fatal or critical events. These thresholds are screening rules. Missing minutes are unknown.</p></details>
+<p id="logNotice" role="status"></p>
+<div id="logPanel" hidden>
+<div class="row"><select id="logFilter" aria-label="Filter service"></select><button id="saveLog">Export aggregate JSON</button><button id="clearLog">Clear evidence</button></div>
+<p id="logStats"></p>
+<div class="grid">
+<section><small>Automatic incident review</small><h2 id="logVerdict"></h2><p id="logAction"></p><p id="logWindows"></p></section>
+<section><small>Historical comparison</small><p id="logCompare"></p>
+<button id="rememberLog">Save baseline</button> <button id="forgetLog">Forget baseline</button>
+<p id="logSaved" role="status"></p>
+<small>Only totals, time range and service are saved in this browser. Samples stay separate.</small></section></div>
+<div id="logRows"></div>
+</div></details>
+<div class="row" style="margin:32px 0 22px"><div><small>Incident lab &nbsp; / &nbsp; Synthetic workload</small><h1>Connection pool saturation</h1></div>
+<div class="row"><select id="service" aria-label="Service"><option>Checkout</option><option>Billing</option><option>Inventory</option></select>
+<select id="fault" aria-label="Scenario"><option value="Leak">Connection leak</option><option value="Burst">Traffic spike</option></select></div></div>
+<div class="grid"><section>
+<div class="row"><h2>Rejected requests per second</h2><button id="toggle">View in 3D</button></div>
+<div id="volume" hidden>
+<svg id="space" viewBox="0 0 660 300" role="img" aria-label="Three rotated rejection traces. Height shows rejected requests per second, depth separates actions."></svg>
+<div id="camera" class="row"><label>Rotate <input id="angle" type="range" min="-38" max="38" value="24"></label><small>Drag to rotate · 60 min</small></div>
+</div>
+<svg id="plot" viewBox="0 0 660 260" role="img" aria-label="Rejected requests by minute across three strategies"></svg>
+<div class="row"><button id="play">▶ Play</button><output id="stamp"></output><span id="sample"></span></div>
+<input id="seek" aria-label="Inspect minute" type="range" min="0" max="59" value="23">
+<div id="events" aria-label="Jump to incident event"></div>
+<div class="row" id="totals"></div>
+<p style="margin:15px 0 0">Total requests rejected over one hour</p>
+</section>
+<section><h2>Change the decision</h2>
+<label for="minute">Intervene at <em id="time"></em></label>
+<input id="minute" type="range" min="0" max="59" value="23">
+<div id="leak"><label for="rate">Leak rate <em id="speed"></em></label>
+<input id="rate" type="range" min="1" max="5" value="2"></div>
+<p id="context"></p>
+<p id="summary"></p>
+<details><summary>Model assumptions</summary><p>Each of 100 connections serves one request per second. Expansion adds 50 slots. Repair stops the leak and releases all held slots immediately. Excess requests fail without retries. Both actions are instantaneous. Service names label cases and share the same capacity model.</p></details></section></div>
+<div class="grid"><section><small>Sensitivity analysis</small><h2 id="winner"></h2><p id="sweep"></p>
+<button id="report">Save incident report ↓</button> <button id="export">Download JSON ↓</button></section>
+<section><h2>Incident memory</h2><button id="retain">Retain</button> <button id="recall">Recall</button><p id="notes" aria-live="polite">Save a case, switch services, then recall similar symptoms.</p></section></div>
+<section>
+<div class="row"><h2>Full incident review</h2><button id="runReview">Run investigation</button></div>
+<p id="reviewState" aria-live="polite">Compare the full hour with previous cases. Local model availability is checked on each run.</p>
+<div id="reviewBody" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+</section>
+<section id="archive">
+<div class="row"><h2>Investigation history</h2><small id="saved"></small></div>
+<div class="row"><select id="records" aria-label="Saved investigations"></select><button id="restore">Replay settings</button></div>
+<p id="archived"></p>
+</section>
+<section id="lab">
+<div class="row"><h2>Incident knowledge graph</h2><small id="graphTime"></small></div>
+<p>Select a node to inspect the reasoning. Recall adds historical context to the graph.</p>
+<div id="mapPane"><svg id="network" viewBox="0 0 940 260" aria-label="Investigation dependencies"></svg></div>
+<small id="role"></small><p id="detail"></p>
+<hr style="border:0;border-top:1px solid #304456;margin:20px 0">
+<div class="row"><small>Investigation · Rule-based model comparison</small><button id="nextEvidence">Jump to first rejection</button></div>
+<div class="grid"><div><h2 id="finding"></h2><p id="evidence"></p>
+<small>Recommended action</small><p id="action"></p>
+<small>Check before acting</small><p id="check"></p></div>
+<div><h2>Competing explanations</h2><p>Choose a model to inspect its first mismatch. Scores count matching minutes in the no-action replay.</p>
+<div id="fits"></div><p id="comparison"></p></div></div>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id), colors=['#ff927e','#b29bff','#66ebca'],names=['No action','Expand pool','Repair leak']
+let evidence=[],logGeneration=0,aggregates=[],logSource=''
+function parseEvent(line){
+ let stamp,service='Unspecified',status,level,ms
+ if(line.startsWith('{')){
+  const j=JSON.parse(line)
+  stamp=j.timestamp??j.time??j['@timestamp']
+  if(typeof j.service==='string'&&j.service.trim())service=j.service.trim().slice(0,100)
+  status=j.status;level=j.level??j.severity;ms=j.duration_ms??j.latency_ms
+ }else{
+  const access=line.match(/\[(\d\d)\/(\w{3})\/(\d{4}):(\d\d:\d\d:\d\d) ([+-]\d{4})\]\s+"[^"]*"\s+(\d{3})\b/)
+  if(access){
+   const month='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(access[2].toLowerCase())+1
+   stamp=access[3]+'-'+String(month).padStart(2,'0')+'-'+access[1]+'T'+access[4]+access[5]
+   status=access[6]
+  }else{
+   const text=line.match(/^(\S+)\s+\[?(INFO|DEBUG|TRACE|WARN|WARNING|ERROR|FATAL|CRITICAL)\b/i)
+   if(!text)return null
+   stamp=text[1];level=text[2]
+  }
+ }
+ if(typeof stamp!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)$/i.test(stamp))return null
+ const time=Date.parse(stamp)
+ if(!Number.isFinite(time)||new Date(stamp.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10)!==stamp.slice(0,10))return null
+ const code=/^[1-5]\d\d$/.test(String(status))?Number(status):null
+ const severity=String(level).toUpperCase()
+ if(code===null&&!/^(INFO|DEBUG|TRACE|WARN|WARNING|ERROR|FATAL|CRITICAL)$/.test(severity))return null
+ return {minute:Math.floor(time/60000),service,failed:code>=500||['ERROR','FATAL','CRITICAL'].includes(severity),ms:typeof ms==='number'&&Number.isFinite(ms)&&ms>=0?ms:null}
+}
+function parseLog(text){
+ const lines=text.split(/\r?\n/).filter(x=>x.trim())
+ if(lines.length>50000)throw Error('Choose a smaller file with at most 50,000 events.')
+ const rows=[]
+ for(const raw of lines){
+  if(raw.length>65536)continue
+  try{const event=parseEvent(raw.trim());if(event)rows.push(event)}catch{}
+ }
+ return {rows,skipped:lines.length-rows.length}
+}
+function summarizeLogs(rows){
+ const bins=new Map()
+ for(const row of rows){
+  if(!bins.has(row.minute))bins.set(row.minute,{count:0,failures:0,times:[]})
+  const b=bins.get(row.minute);b.count++;b.failures+=Number(row.failed)
+  if(row.ms!==null)b.times.push(row.ms)
+ }
+ let previous
+ return [...bins].sort((a,b)=>a[0]-b[0]).map(([minute,{count,failures,times}])=>{
+  times.sort((a,b)=>a-b)
+  const p95=times[Math.ceil(.95*times.length)-1]??null
+  const flags=[]
+  if(failures>=3&&failures/count>=.2)flags.push('Failures')
+  if(times.length>=5&&p95>=1000)flags.push('Latency')
+  const missing=previous===undefined?0:minute-previous-1
+  previous=minute
+  return {utc:new Date(minute*60000).toISOString().slice(0,16).replace('T',' '),count,failures,p95,timings:times.length,flags,missing}
+ })
+}
+function reviewLog(rows){
+ const windows=[]
+ let count=0,failures=0,slow=0,errors=0,missing=0,active=null
+ for(const r of rows){
+  count+=r.count;failures+=r.failures;missing+=r.missing
+  if(r.flags.includes('Latency'))slow++
+  if(r.flags.includes('Failures'))errors++
+  if(!r.flags.length){active=null;continue}
+  if(!active||r.missing){
+   active={start:r.utc,end:r.utc,minutes:0,failures:0}
+   windows.push(active)
+  }
+  active.end=r.utc;active.minutes++;active.failures+=r.failures
+ }
+ const stats={start:rows[0]?.utc,end:rows[rows.length-1]?.utc,minutes:rows.length,count,failures,slow,errors,missing}
+ const title=errors&&slow?'Failures and high latency':errors?'Elevated failure rate':slow?'High latency':'No threshold crossed'
+ const actions=[]
+ if(errors)actions.push('Group failed requests by endpoint and check changes deployed before the first failure. Add an alert for sustained 5xx responses.')
+ if(slow)actions.push('Compare dependency timings and pool wait times with normal traffic before increasing capacity.')
+ if(!errors&&!slow)actions.push('Check coverage before treating this period as healthy. Sparse samples may miss short outages.')
+ if(missing)actions.push('Check collector gaps. Missing minutes split alert windows and do not establish recovery.')
+ return {stats,windows,title,actions}
+}
+function baselineKey(){
+ return 'rewind.baseline.v1.'+JSON.stringify([logSource,el('logFilter').value])
+}
+function compareLog(stats){
+ let prior=null
+ try{prior=JSON.parse(localStorage.getItem(baselineKey())||'null')}catch{}
+ if(!prior||!Number.isFinite(prior.count)||prior.count<1||!Number.isFinite(prior.failures)||!prior.minutes)return 'Save this time range as a baseline, then load another file and choose the same service.'
+ const delta=100*(stats.failures/stats.count-prior.failures/prior.count)
+ const compare='Failure rate '+(100*stats.failures/stats.count).toFixed(1)+'% versus '+(100*prior.failures/prior.count).toFixed(1)+'% ('+(delta>0?'+':'')+delta.toFixed(1)+' percentage points).'
+ const overlap=stats.start<=prior.end&&stats.end>=prior.start
+ return 'Baseline '+prior.start+' to '+prior.end+' UTC. '+compare+' '+(overlap?'Time ranges overlap. Treat the comparison cautiously.':'')+(prior.missing||stats.missing?' Coverage gaps affect this comparison.':'')
+}
+function updateLogReview(){
+ const result=reviewLog(aggregates)
+ el('logVerdict').textContent=result.title
+ el('logAction').textContent=result.actions.join(' ')
+ const w=result.windows
+ el('logWindows').textContent=w.length?w.length+' flagged window(s) · '+w.slice(0,3).map(x=>x.start+' UTC for '+x.minutes+' min').join(' · ')+(w.length>3?' · More in export':''):''
+ el('logCompare').textContent=compareLog(result.stats)
+}
+el('rememberLog').onclick=()=>{
+ if(!aggregates.length)return
+ try{
+  localStorage.setItem(baselineKey(),JSON.stringify(reviewLog(aggregates).stats))
+  updateLogReview();el('logSaved').textContent='Saved for this service and source type.'
+ }catch{el('logSaved').textContent='Browser storage unavailable.'}
+}
+el('forgetLog').onclick=()=>{
+ try{
+  localStorage.removeItem(baselineKey());updateLogReview();el('logSaved').textContent='Baseline removed for this selection.'
+ }catch{el('logSaved').textContent='Browser storage unavailable.'}
+}
+function renderLogs(){
+ const service=el('logFilter').value
+ aggregates=summarizeLogs(evidence.filter(e=>!service||e.service===service))
+ el('logSaved').textContent=''
+ updateLogReview()
+ const alerts=aggregates.filter(x=>x.flags.length)
+ const missing=aggregates.reduce((n,x)=>n+x.missing,0)
+ el('logStats').textContent=aggregates.length+' observed minutes · '+missing+' missing · '+alerts.length+' flagged. '+(alerts.length?'First alert at '+alerts[0].utc+' UTC. ':'No thresholds crossed. ')+(aggregates.length>500?'Showing first 500 minutes. Export includes all.':'')
+ el('logRows').innerHTML='<table><thead><tr><th>Minute UTC</th><th>Events</th><th>Failed</th><th>p95 ms</th><th>Flags</th></tr></thead><tbody>'+aggregates.slice(0,500).map(x=>'<tr class="'+(x.flags.length?'alarm':'')+'"><td>'+x.utc+'</td><td>'+x.count+'</td><td>'+x.failures+'</td><td>'+(x.p95??'—')+'</td><td>'+(x.flags.join(' + ')||'—')+'</td></tr>').join('')+'</tbody></table>'
+}
+function resetLog(){
+ logGeneration++;evidence=[];aggregates=[]
+ el('logFile').value='';el('logFilter').replaceChildren();el('logRows').innerHTML=''
+ el('logPanel').hidden=true;el('logNotice').textContent='';el('logStats').textContent=''
+ for(const k of ['logVerdict','logAction','logCompare','logWindows','logSaved'])el(k).textContent=''
+}
+function loadLog(text,label){
+ logSource=label
+ const {rows,skipped}=parseLog(text)
+ evidence=rows
+ el('logNotice').textContent=label+' · '+rows.length+' parsed · '+skipped+' skipped'+(!rows.length?' — Check timestamp, level and status fields.':'')
+ if(!rows.length)return
+ const menu=el('logFilter')
+ for(const service of ['',...new Set(rows.map(e=>e.service))].slice(0,501)){
+  const option=document.createElement('option');option.value=service;option.textContent=service||'All services';menu.append(option)
+ }
+ menu.value='';el('logPanel').hidden=false;renderLogs()
+}
+el('logFile').onchange=async e=>{
+ const file=e.target.files[0];resetLog();const id=logGeneration
+ if(!file)return
+ try{
+  if(file.size>5*1024*1024)throw Error('File exceeds 5 MiB. Select a smaller log.')
+  const text=await file.text()
+  if(id===logGeneration)loadLog(text,'Imported events')
+ }catch(error){if(id===logGeneration)el('logNotice').textContent=error.message}
+}
+el('example').onclick=()=>{
+ resetLog()
+ const sample=Array.from({length:60},(_,i)=>{
+  const m=Math.floor(i/10),bad=m===2||m===3
+  return JSON.stringify({timestamp:'2026-01-01T09:0'+m+':0'+i%10+'Z',service:i%10<8?'Checkout':'Billing',status:bad&&i%10<4?503:200,duration_ms:bad&&i%10<8?1300+i:90+i})
+ })
+ loadLog(sample.join('\n'),'Synthetic sample')
+}
+el('clearLog').onclick=resetLog
+el('logFilter').onchange=renderLogs
+el('saveLog').onclick=()=>download('rewind-log-summary.json',JSON.stringify({source:logSource,service:el('logFilter').value||'All services',review:reviewLog(aggregates),comparison:el('logCompare').textContent,minutes:aggregates},null,2),'application/json')
+let version=0, current, timer, memoryVersion=0
+const fmt=n=>n.toLocaleString('en-US')
+function stop(){clearInterval(timer);timer=null;el('play').textContent='▶ Play'}
+let selected=-1,focusNode=2,historyRows=null,reviewText=''
+const storageKey='rewind.review.v1'
+let archive=[],rotation=24,spatial=false,drag=null
+function showRecord(){
+ const rec=archive[+el('records').value]
+ el('archived').textContent=rec?rec.text:'Run an investigation to save the result in this browser.'
+ el('restore').disabled=!rec
+}
+function listRecords(){
+ const menu=el('records');menu.replaceChildren()
+ archive.forEach(({config:c,date},i)=>{
+  const option=document.createElement('option')
+  option.value=String(i)
+  option.textContent=new Date(date).toLocaleString()+' · '+c.service+' · '+c.fault+' · '+c.minute+' min'
+  menu.append(option)
+ })
+ menu.hidden=!archive.length;menu.value='0'
+ el('saved').textContent=archive.length+' of 20 · This browser'
+ showRecord()
+}
+function saveReview(){
+ archive=[{config:{...current.config},date:Date.now(),text:reviewText},...archive].slice(0,20)
+ listRecords()
+ try{localStorage.setItem(storageKey,JSON.stringify(archive))}catch{el('saved').textContent='Session only'}
+}
+el('records').onchange=showRecord
+el('restore').onclick=async()=>{
+ const row=archive[+el('records').value]
+ if(!row)return
+ for(const k of ['service','fault','minute','rate'])el(k).value=row.config[k]
+ await draw();el('plot').parentElement.scrollIntoView({behavior:'smooth'})
+}
+try{
+ const rows=JSON.parse(localStorage.getItem(storageKey)||'[]')
+ if(Array.isArray(rows))archive=rows.filter(r=>r?.config&&typeof r.text==='string').slice(0,20)
+}catch{}
+listRecords()
+async function probe(){
+ const t=performance.now()
+ try{
+  const res=await fetch('/replay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config()),signal:AbortSignal.timeout(5000)})
+  const data=await res.json()
+  if(!res.ok||!data.runs)throw Error()
+  el('health').textContent='● Replay API · '+Math.round(performance.now()-t)+' ms · '+new Date().toLocaleTimeString()
+  el('status').textContent='● Memory / '+data.mode
+ }catch{el('health').textContent='Replay API unreachable · retrying in 20 s';el('status').textContent='Memory status unknown'}
+}
+if(typeof window!=='undefined'){probe();setInterval(()=>{if(!document.hidden)probe()},20000)}
+function space(m){
+ if(!spatial||!current)return
+ const a=rotation*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a)
+ function point(t,z,h=0){
+  const x=(t-30)*8.3
+  return [330+x*cs-z*sn,196+(x*sn+z*cs)*.36-h*1.52].map(v=>v.toFixed(1)).join(',')
+ }
+ let s=''
+ const line=(p,q,color)=>'<path d="M'+p+'L'+q+'" stroke="'+color+'" fill="none"/>'
+ for(let t=0;t<=60;t+=10){
+  s+=line(point(t,-100),point(t,100),'#375067')
+  s+='<text transform="translate('+point(t,100)+')" dy="16" text-anchor="middle" fill="#acc3d7" font-size="12">'+t+'m</text>'
+ }
+ const peak=Math.max(40,...current.runs.baseline.series)
+ for(const [i,r] of Object.values(current.runs).entries()){
+  const z=(i-1)*88,col=colors[i]
+  const path=r.series.map((n,t)=>point(t,z,n)+' '+point(t+1,z,n)).join(' ')
+  s+=line(point(0,z),point(60,z),col)
+  s+='<polygon points="'+point(0,z)+' '+path+' '+point(60,z)+'" fill="'+col+'" fill-opacity=".16"/>'
+  s+='<polyline points="'+path+'" stroke="'+col+'" fill="none" stroke-width="2.5"/>'
+  const p=point(m+.5,z,r.series[m])
+  s+=line(point(m+.5,z),p,col)+'<circle transform="translate('+p+')" r="4.5" fill="'+col+'" stroke="#101a25"/>'
+ }
+ el('space').innerHTML=s
+}
+function rotate(value){rotation=Math.max(-38,Math.min(38,value));el('angle').value=rotation;space(+el('seek').value)}
+el('toggle').onclick=()=>{
+ spatial=!spatial;el('volume').hidden=!spatial
+ el('plot').toggleAttribute('hidden',spatial)
+ el('toggle').textContent=spatial?'View in 2D':'View in 3D'
+ space(+el('seek').value)
+}
+el('angle').oninput=e=>rotate(+e.target.value)
+el('space').onpointerdown=e=>{drag=[e.clientX,rotation];el('space').setPointerCapture(e.pointerId)}
+el('space').onpointermove=e=>{if(drag)rotate(drag[1]+(e.clientX-drag[0])*.25)}
+el('space').onlostpointercapture=()=>{drag=null}
+el('autoRun').onclick=async()=>{
+ if(el('runReview').disabled||!current){el('autoProgress').textContent='Wait for the current review or replay to finish.';return}
+ const controls=['autoRun','minute','rate','fault','service','restore','runReview','retain','recall']
+ const lock=()=>controls.forEach(k=>el(k).disabled=true)
+ const steps=[]
+ function message(text){steps.push(text);el('autoProgress').textContent=steps.join('\n')}
+ stop();lock();memoryVersion++
+ try{
+  const test={service:'Checkout',fault:'Leak',rate:2,minute:23}
+  message('1 / 3   Saving the synthetic Checkout incident…')
+  await post('/memory/retain',test)
+  for(const key of Object.keys(test))el(key).value=key==='service'?'Billing':test[key]
+  await draw();lock()
+  if(!current)throw Error('Billing replay unavailable.')
+  steps[0]='1 / 3   Checkout saved · '+current.mode
+  message('2 / 3   Looking for Checkout evidence from Billing…')
+  let rows=[],match=false
+  for(let attempt=0;attempt<4;attempt++){
+   rows=await post('/memory/recall',config())
+   match=rows.some(t=>/checkout/i.test(t)&&/leak|pool/i.test(t))
+   if(match||attempt===3||current.mode==='Local SQLite')break
+   await new Promise(done=>setTimeout(done,3000))
+  }
+  el('notes').textContent=rows.join('\n\n')||'No matching memories found.'
+  historyRows=rows;focusNode=4;renderInvestigation(+el('seek').value)
+  steps[1]=match?'2 / 3   Billing retrieved Checkout evidence.':'2 / 3   Checkout evidence was not confirmed. Check recall later.'
+  message('3 / 3   Running the full review…')
+  await el('runReview').onclick()
+  if(!reviewText)throw Error(el('reviewState').textContent)
+  steps.pop()
+  message('3 / 3   '+el('reviewState').textContent+'\n'+el('winner').textContent+'. Use Save incident report below.')
+ }catch(err){message('Stopped · '+err.message)}
+ finally{
+  controls.forEach(k=>el(k).disabled=false)
+  el('restore').disabled=!archive.length
+ }
+}
+el('runReview').onclick=async()=>{
+ if(typeof location!=='undefined'&&location.port!=='8768'){
+  location.href='http://127.0.0.1:8768/?'+new URLSearchParams(config());return
+ }
+ if(!current)return
+ const ticket=version
+ el('runReview').disabled=true
+ el('reviewState').textContent='Checking the model and comparing the full replay with past incidents…'
+ reviewText='';el('reviewBody').textContent=''
+ try{
+  const {brief:b,model,memory}=await post('/investigate',current.config)
+  if(ticket!==version)return
+  const o=b.observed,t=b.rejections
+  const label=model?'Local model · '+model+' · '+memory:'Offline evidence only · '+memory+' · Model unavailable'
+  const sections=[label,'First rejection at minute '+o.first_rejection+'. Peak of '+o.peak_per_second+' rejected/s. Final rate of '+o.end_per_second+' rejected/s.',
+  'Intervention at minute '+b.intervention_minute+' — expansion loses '+fmt(t.expand)+' requests, repair loses '+fmt(t.repair)+'.',
+  'Historical cases retrieved by scenario: '+b.prior_cases.length+'.']
+  if(model)sections.push('Investigator — '+b.hypothesis,'Reviewer — '+b.review,'Model suggestion (unverified) — '+b.plan)
+  else sections.push(describe(current.config,current.runs).text)
+  sections.push(t.expand===t.repair?'Replay decision — Both interventions tie at '+fmt(t.expand)+' rejected requests.':
+   'Replay decision — '+(t.expand<t.repair?'Expand the pool':'Repair the leak')+' at minute '+b.intervention_minute+'. This prevents '+fmt(Math.abs(t.expand-t.repair))+' more rejections than the other intervention and '+fmt(t.baseline-Math.min(t.expand,t.repair))+' versus no action.')
+  historyRows=b.prior_cases;renderInvestigation(+el('seek').value)
+  el('reviewState').textContent=label
+  el('reviewBody').textContent=sections.slice(1).join('\n\n')
+  reviewText=sections.join('\n\n')
+  saveReview()
+ }catch(e){if(ticket===version)el('reviewState').textContent=e.message}
+ finally{el('runReview').disabled=false}
+}
+if(typeof location!=='undefined'){
+ el('autoPanel').hidden=location.port!=='8768'
+ if(location.port!=='8768')el('runReview').textContent='Open investigation workspace'
+ const params=new URLSearchParams(location.search)
+ for(const field of ['service','fault','minute','rate']){
+  const input=el(field),value=params.get(field)
+  if(value!==null&&(input.type==='range'||Array.from(input.options).some(o=>o.value===value)))input.value=value
+ }
+}
+function pipeline(c,series,m,r,history){
+ const sample=series.slice(0,m+1)
+ const first=sample.findIndex(n=>n>0)
+ const total=sample.reduce((a,b)=>a+b,0)*60
+ const exact=r.models.filter(x=>x.mismatch<0)
+ const leading=exact.length===1?exact[0]:null
+ const alternative=r.models.find(x=>x.mismatch>=0)
+ const critique=alternative?alternative.label+' first disagrees at minute '+alternative.mismatch+'. It predicts '+alternative.predicted[alternative.mismatch]+' rejected/s, while the replay shows '+sample[alternative.mismatch]+'.':'No candidate has been ruled out yet.'
+ const memory=history===null?'Use Recall to look for previous cases. The query uses the selected scenario. Historical notes do not determine the diagnosis.':history.length?history.join('\n\n'):'No matching cases were returned.'
+ return [
+ ['Observer',c.service,first<0?'No rejections through minute '+m+'.':'First rejection at minute '+first+'. '+fmt(total)+' requests rejected through minute '+m+' without intervention.'],
+ ['Evidence',sample[m]+' rejected/s',r.evidence],
+ ['Investigator',leading?leading.label:exact.length+' candidates',r.finding+'. Each model predicts a rejection rate for every minute observed so far.'],
+ ['Critic',6-exact.length+' ruled out',critique+' '+r.check],
+ ['Memory',history===null?'Awaiting recall':history.length+' results',memory],
+ ['Prevention',!leading?'Collect data':leading.id?'Repair leak':m>=45?'Review peak':'Expand pool',r.action]
+ ]
+}
+function graph(m,r){
+ const nodes=pipeline(current.config,current.runs.baseline.series,m,r,historyRows)
+ const pos=[[18,96],[205,96],[392,15],[579,15],[392,174],[766,96]]
+ const colors=['#92c6ff','#92c6ff','#66ebca','#ffb38e','#bba3ff','#66ebca']
+ const edges=[[0,1],[1,2],[2,3],[4,3],[3,5]]
+ let s='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#92acbe"/></marker></defs>'
+ for(const [a,b] of edges){
+  const [x,y]=pos[a],[u,v]=pos[b],active=[a,b].includes(focusNode)
+  s+='<path d="M'+(x+154)+' '+(y+34)+' C'+(x+178)+' '+(y+34)+' '+(u-24)+' '+(v+34)+' '+u+' '+(v+34)+'" fill="none" stroke="'+(active?colors[focusNode]:'#617991')+'" stroke-width="2" marker-end="url(#arr)" '+(a===4?'stroke-dasharray="4 4"':'')+'/>'
+ }
+ nodes.forEach(([name,value],i)=>{
+  const [x,y]=pos[i]
+  s+='<g role="button" tabindex="0" aria-pressed="'+(focusNode===i)+'" data-node="'+i+'" transform="translate('+x+' '+y+')"><rect width="154" height="68" rx="10" fill="'+(i===focusNode?'#24394b':'#142232')+'" stroke="'+colors[i]+'" stroke-width="'+(i===focusNode?2.5:1)+'"/><text x="13" y="24" fill="'+colors[i]+'" font-family="monospace" font-size="12">'+name.toUpperCase()+'</text><text x="13" y="48" fill="white" font-size="14">'+value+'</text></g>'
+ })
+ el('network').innerHTML=s
+ el('graphTime').textContent='Rule-based · minute '+m
+ el('role').textContent=nodes[focusNode][0]
+ el('detail').textContent=nodes[focusNode][2]
+}
+function pickNode(e){
+ const button=e.target.closest('[data-node]')
+ if(!button||!current)return
+ stop();focusNode=Number(button.dataset.node)
+ const m=+el('seek').value
+ graph(m,investigate(current.runs.baseline.series,m))
+ if(e.type==='keydown')el('network').querySelector('[data-node="'+focusNode+'"]').focus()
+}
+el('network').onclick=pickNode
+el('network').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickNode(e)}}
+function investigate(series,m){
+ const observed=series.slice(0,m+1)
+ const models=Array.from({length:6},(_,i)=>{
+  const predicted=observed.map((_,t)=>i?Math.min(75,Math.max(0,t*i-25)):(t>=10&&t<45?35:0))
+  const mismatch=observed.findIndex((v,t)=>v!==predicted[t])
+  const matches=observed.filter((v,t)=>v===predicted[t]).length
+  return {id:i,label:i?'Leak · '+i+' slot'+(i===1?'':'s')+'/min':'Traffic spike',matches,mismatch,predicted}
+ }).sort((a,b)=>b.matches-a.matches)
+ const exact=models.filter(x=>x.mismatch<0),winner=exact.length===1?exact[0]:null
+ const finding=winner?winner.label+' fits the trace':exact.length?exact.length+' models still fit':'No exact match'
+ const evidence='Through minute '+m+', the baseline peaked at '+Math.max(...observed)+' rejected requests/s. '+(winner?'Only one of six models matches every minute.':'The available samples do not identify a single cause.')
+ const action=!winner?'Collect more samples before choosing a fix.':winner.id?'Check for unreturned connections and fix the release path. Extra slots only delay saturation.':m>=45?'The surge has ended. Review capacity before the next peak.':'Consider temporary expansion if the database has spare capacity.'
+ const check=!winner?'Compare inbound traffic with the number of borrowed connections.':winner.id?'Verify stable demand and rising checkout durations. Slow queries can also hold connections.':'Confirm a matching rise in inbound requests and normal connection returns.'
+ return {models,finding,evidence,action,check}
+}
+function renderInvestigation(m){
+ const result=investigate(current.runs.baseline.series,m)
+ graph(m,result)
+ for(const name of ['finding','evidence','action','check'])el(name).textContent=result[name]
+ const list=el('fits');list.replaceChildren()
+ for(const row of result.models){
+  const b=document.createElement('button')
+  b.innerHTML='<span>'+row.label+'</span><span>'+row.matches+' / '+(m+1)+'</span>'
+  b.setAttribute('aria-pressed',String(selected===row.id))
+  b.onclick=()=>{stop();selected=row.id;renderInvestigation(m)}
+  list.append(b)
+ }
+ const row=result.models.find(x=>x.id===selected)
+ const t=row?.mismatch
+ el('comparison').textContent=!row?'An exact match applies only to these six simulated models.':t<0?row.label+' matches all samples so far.':row.label+' first differs at minute '+t+'. Expected '+row.predicted[t]+' rejected/s, observed '+current.runs.baseline.series[t]+'.'
+}
+el('nextEvidence').onclick=()=>{if(current)jump(current.runs.baseline.series.findIndex(n=>n>0))}
+function inspect(m){
+ if(!current)return
+ m=Math.min(59,Math.max(0,Math.floor(m)))
+ el('seek').value=m
+ space(m)
+ renderInvestigation(m)
+ const c=current.config, demand=c.fault==='Burst'&&m>=10&&m<45?135:75
+ el('stamp').textContent='T+'+String(m).padStart(2,'0')+':00'
+ el('sample').textContent=demand+' req/s in · '+(m<c.minute?'Before intervention':'After intervention')
+ el('cursor').setAttribute('transform','translate('+(47+10*m)+' 0)')
+ Object.values(current.runs).forEach((r,i)=>el('rate'+i).textContent=r.series[m]+' rejected/s')
+}
+function jump(m){stop();inspect(m)}
+el('seek').oninput=e=>jump(+e.target.value)
+el('plot').onclick=e=>{
+ const rect=el('plot').getBoundingClientRect()
+ jump(((e.clientX-rect.left)*660/rect.width-42)/10)
+}
+el('play').onclick=()=>{
+ if(!current)return
+ if(timer)return stop()
+ if(+el('seek').value===59)inspect(0)
+ el('play').textContent='Ⅱ Pause'
+ timer=setInterval(()=>{inspect(+el('seek').value+1);if(+el('seek').value>=59)stop()},450)
+}
+function describe(c,runs){
+ const first=runs.baseline.series.findIndex(n=>n>0)
+ const best=Math.min(runs.expand.total,runs.repair.total)
+ const saved=runs.baseline.total-best
+ const action=runs.expand.total===runs.repair.total?'Both options':runs.expand.total<runs.repair.total?'Pool expansion':'Leak repair'
+ const reason=c.fault==='Burst'?'Traffic exceeds the 100-slot pool for 35 minutes. No connections leak.':'Demand stays flat. The leak consumes the 25 spare slots first.'
+ return {first,text:reason+' '+(saved?action+' can prevent '+fmt(saved)+' rejections versus no action.':'Neither action prevents any rejections at this point.')}
+}
+function timeline(c,runs){
+ const info=describe(c,runs)
+ el('summary').textContent=info.text
+ const events=[[0,'Start'],[c.minute,'Intervene'],[59,'End']]
+ if(info.first>=0)events.push([info.first,'First rejection'])
+ if(c.fault==='Burst')events.push([45,'Load drops'])
+ el('events').replaceChildren()
+ for(const [m,title] of events.sort((a,b)=>a[0]-b[0])){
+  const b=document.createElement('button')
+  b.textContent='+'+m+'m '+title;b.onclick=()=>jump(m);el('events').append(b)
+ }
+ inspect(c.minute)
+}
+function download(name,body,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('report').onclick=()=>{
+ if(!current)return
+ const {config:c,runs,repair,expand}=current,info=describe(c,runs)
+ const lines=['# '+c.service+' incident replay','','Synthetic 60-minute simulation. Intervention at minute '+c.minute+'.',
+ c.fault==='Leak'?'Connection leak of '+c.rate+' slots per minute.':'Traffic spike from 75 to 135 requests/s during minutes 10–44.',
+ '',info.text,'','First baseline rejection at minute '+info.first+'.','','| Strategy | Total rejected | Prevented vs baseline |','|---|---:|---:|']
+ Object.values(runs).forEach((r,i)=>lines.push('| '+names[i]+' | '+fmt(r.total)+' | '+fmt(runs.baseline.total-r.total)+' |'))
+ lines.push('','## Sensitivity','','Across 41 demand offsets from −20 to +20 requests/s, repair won '+repair+' times, expansion won '+expand+' times and '+(41-repair-expand)+' tied.','','## Limits','','The model assumes instantaneous changes, one request per slot per second and no retries. The selected fault is an input. This replay cannot establish the cause of a real outage.')
+ const m=+el('seek').value,analysis=investigate(runs.baseline.series,m)
+ lines.push('','## Baseline investigation at minute '+m,'',analysis.finding,'',analysis.evidence,'',analysis.action,'',analysis.check,'',...analysis.models.map(x=>'- '+x.label+' matched '+x.matches+' of '+(m+1)+' samples.'))
+ lines.push('','## Investigation notes','',...pipeline(c,runs.baseline.series,m,analysis,null).filter(x=>x[0]!=='Memory').map(x=>'- **'+x[0]+'** — '+x[2]))
+ if(reviewText)lines.push('','## Full incident review','',reviewText.replace(/[<>]/g,'').replace(/([\[\]])/g,'\\$1'))
+ download('rewind-'+c.service+'-'+c.fault+'-'+c.minute+'m.md',lines.join('\n'),'text/markdown')
+}
+function config(){return {service:el('service').value,fault:el('fault').value,minute:+el('minute').value,rate:+el('rate').value}}
+async function post(path,c){
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Rewind':'1'},body:JSON.stringify(c)})
+ if(!res.ok)throw Error((await res.json()).detail||'Request failed')
+ return res.json()
+}
+async function draw(){
+ const v=++version,c=config(),burst=c.fault==='Burst'
+ stop();current=null;memoryVersion++;selected=-1;historyRows=null
+ reviewText='';el('reviewBody').textContent=''
+ el('reviewState').textContent='Compare the full hour with previous cases. Local model availability is checked on each run.'
+ for(const id of ['report','export','play','retain','recall'])el(id).disabled=true
+ el('notes').textContent='Save a case, switch services, then recall similar symptoms.'
+ el('time').textContent=c.minute+' min'
+ el('speed').textContent=c.rate+' slots/min'
+ el('leak').hidden=burst
+ el('context').textContent=burst?'Demand jumps from 75 to 135 requests/s during minutes 10–44. Connections return normally.':'Traffic holds at 75 requests/s. Leaked connections stay unavailable until repaired.'
+ try{
+ const d=await post('/replay',c)
+ if(v!==version)return
+ current={config:c,...d}
+ el('status').textContent='● Memory / '+d.mode
+ const runs=Object.values(d.runs), x=i=>42+i*10,y=n=>221-n*1.4
+ let svg=''
+ for(let n=0;n<=150;n+=30)svg+='<path stroke="#2a3848" d="M42 '+y(n)+'h600"/><text x="6" y="'+(y(n)+4)+'">'+n+'</text>'
+ for(let m=0;m<=60;m+=10)svg+='<text x="'+(x(m)-7)+'" y="248">'+m+'</text>'
+ svg+='<path stroke="#c3cfdb" stroke-dasharray="4 5" d="M'+x(c.minute)+' 10V221"/>'
+ runs.forEach((r,i)=>svg+='<path fill="none" stroke="'+colors[i]+'" stroke-width="'+(5-i)+'" stroke-dasharray="'+['none','9 5','4 3'][i]+'" d="M42 '+y(r.series[0])+r.series.map(a=>'V'+y(a)+'h10').join('')+'"/>')
+ el('plot').innerHTML='<g fill="#98acbf" font-family="monospace" font-size="13">'+svg+'</g>'
+ el('plot').insertAdjacentHTML('beforeend','<g id="cursor"><rect x="-5" y="10" width="10" height="211" fill="#66ebca" opacity=".15"/><path d="M0 10V221" stroke="#66ebca"/><circle cy="10" r="4" fill="#66ebca"/></g>')
+ el('totals').innerHTML=runs.map((r,i)=>'<div style="color:'+colors[i]+'">'+names[i]+'<span id="rate'+i+'"></span><strong>'+fmt(r.total)+'</strong></div>').join('')
+ timeline(c,d.runs)
+ for(const id of ['report','export','play','retain','recall'])el(id).disabled=false
+ const diff=runs[1].total-runs[2].total
+ el('winner').textContent=diff===0?'Both interventions tie at this load':(diff>0?'Repairing the leak':'Expanding the pool')+' prevents '+Math.abs(diff).toLocaleString('en-US')+' more rejections than the other fix'
+ el('sweep').textContent='Across 41 demand offsets from −20 to +20 requests/s, repair wins '+d.repair+' times, expansion wins '+d.expand+' times and '+(41-d.repair-d.expand)+' tie. These are simulated outcomes.'
+ }catch(e){if(v===version)el('status').textContent='Replay unavailable. Check local server.'}
+}
+for(const id of ['service','fault','minute','rate'])el(id).oninput=draw
+for(const op of ['retain','recall'])el(op).onclick=async()=>{
+ const v=++memoryVersion
+ el('notes').textContent='Working…'
+ try{const rows=await post('/memory/'+op,config());if(v===memoryVersion){
+ el('notes').textContent=rows.join('\n\n')||'No matching memories found.'
+ if(op==='recall'){historyRows=rows;focusNode=4;renderInvestigation(+el('seek').value)}
+ }}
+ catch(e){if(v===memoryVersion)el('notes').textContent=e.message}
+}
+el('export').onclick=()=>{if(current)download('rewind.json',JSON.stringify(current,null,2),'application/json')}
+draw()
+</script></html>

@@ -1,0 +1,9 @@
+vendor/
+*.log
+*.db*
+.env*
+__pycache__/
+Setup status.md
+*.tmp
+.venv/
+connect_cloud.py
